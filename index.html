@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farm Together 2: Tree Season, Farm Level &amp; Harvest Finder</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #5b8c4c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .tab-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    flex: 1 1 180px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .reset-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+  }
+  .view {
+    display: none;
+  }
+  .view.active {
+    display: block;
+  }
+  .pill {
+    display: inline-block;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin: 2px 4px 2px 0;
+    font-size: 0.78rem;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Farm Together 2: Tree Season, Farm Level &amp; Harvest Finder</h1>
+  <p class="sub">Standing at an empty plot, deciding which tree to plant? Find seasons, farm level unlock, plot cost and base harvest for all 63 trees in 10 seconds.</p>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="tab-all">All trees</button>
+    <button type="button" class="tab-btn" id="tab-planner">Planner</button>
+  </div>
+
+  <div class="view active" id="view-all">
+    <div class="panel">
+      <h2>Filters</h2>
+      <div class="controls">
+        <div>
+          <label for="season-filter">Season</label>
+          <select id="season-filter">
+            <option value="">Any season</option>
+          </select>
+        </div>
+        <div>
+          <label for="yields-filter">Yields category</label>
+          <select id="yields-filter">
+            <option value="">Any category</option>
+          </select>
+        </div>
+        <div>
+          <label for="level-filter">Max farm level</label>
+          <input type="number" id="level-filter" min="1" placeholder="e.g. 20">
+        </div>
+        <div style="flex: 1 1 100%;">
+          <label for="search-input">Search by name</label>
+          <input type="text" id="search-input" placeholder="e.g. Apple Tree">
+        </div>
+        <div style="flex: 0 0 auto; align-self: flex-end;">
+          <button type="button" class="reset-btn" id="reset-btn">Reset filters</button>
+        </div>
+      </div>
+      <table id="tree-table">
+        <thead>
+          <tr>
+            <th data-key="name">Name<span class="arrow"></span></th>
+            <th>Seasons</th>
+            <th data-key="farmLevel">Farm level<span class="arrow"></span></th>
+            <th data-key="costCoins">Cost per plot<span class="arrow"></span></th>
+            <th data-key="harvestCoins">Base harvest<span class="arrow"></span></th>
+            <th>Yields</th>
+            <th>Requires</th>
+          </tr>
+        </thead>
+        <tbody id="tree-tbody"></tbody>
+      </table>
+      <div id="tree-empty" class="empty" style="display:none;">No tree matches this filter combination.</div>
+    </div>
+  </div>
+
+  <div class="view" id="view-planner">
+    <div class="panel">
+      <h2>Planner: what can I plant right now?</h2>
+      <div class="controls">
+        <div>
+          <label for="planner-season">Season</label>
+          <select id="planner-season"></select>
+        </div>
+        <div>
+          <label for="planner-level">Your farm level</label>
+          <input type="number" id="planner-level" min="1" value="1">
+        </div>
+        <div>
+          <label for="planner-sort">Sort by</label>
+          <select id="planner-sort">
+            <option value="perCost">Harvest coins per plot cost</option>
+            <option value="harvest">Base harvest coins</option>
+          </select>
+        </div>
+      </div>
+      <table id="planner-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Farm level</th>
+            <th>Cost per plot</th>
+            <th>Base harvest</th>
+            <th>Harvest coins per plot cost (derived)</th>
+            <th>Yields</th>
+          </tr>
+        </thead>
+        <tbody id="planner-tbody"></tbody>
+      </table>
+      <div id="planner-empty" class="empty" style="display:none;">No tree matches this season and farm level.</div>
+    </div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: bloxodes.com, "Farm Together 2 Trees" (https://bloxodes.com/wiki/farm-together-2/trees). Fetched 2026-12-06.</p>
+    <p>63 trees parsed, matching the page's own stated total. 62 of 63 trees have a Requires value in the source; Flowering Cherry Tree has no Requires field at all (not even a dash) and is shown as "-" here rather than guessed. Fruit Bat Tree has no season listed in the source (a dash, since it is an event tree bought with Diamonds) and is excluded from season filtering. Money Tree and Fruit Bat Tree are priced and harvested in Diamonds, not coins; their cost and harvest columns show Diamonds, and they have no harvest-coins-per-plot-cost figure since that ratio only applies to coin-cost trees. The "harvest coins per plot cost" column is derived here (base harvest coins divided by cost per plot in coins), not a value from the source. No growth time is given in the source for any tree; none is invented here. Single source; verify in game.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  function allSeasons() {
+    var set = new Set();
+    TREES.forEach(function (t) {
+      t.seasons.forEach(function (s) { set.add(s); });
+    });
+    return Array.from(set).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function allYields() {
+    var set = new Set();
+    TREES.forEach(function (t) {
+      t.yields.forEach(function (y) { set.add(y); });
+    });
+    return Array.from(set).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function fillSelect(sel, values) {
+    values.forEach(function (v) {
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      sel.appendChild(opt);
+    });
+  }
+
+  function appendCell(tr, content) {
+    var td = document.createElement("td");
+    if (content instanceof Node) {
+      td.appendChild(content);
+    } else {
+      td.textContent = content;
+    }
+    tr.appendChild(td);
+  }
+
+  function pillList(values) {
+    var wrap = document.createElement("div");
+    values.forEach(function (v) {
+      var pill = document.createElement("span");
+      pill.className = "pill";
+      pill.textContent = v;
+      wrap.appendChild(pill);
+    });
+    return wrap;
+  }
+
+  function costText(t) {
+    if (t.costCoins !== null) return t.costCoins + " coins";
+    if (t.costDiamonds !== null) return t.costDiamonds + " Diamonds";
+    return "-";
+  }
+
+  function harvestText(t) {
+    var parts = [];
+    if (t.harvestCoins !== null) parts.push(t.harvestCoins + " coins");
+    if (t.harvestDiamonds !== null) parts.push(t.harvestDiamonds + " Diamond" + (t.harvestDiamonds === 1 ? "" : "s"));
+    if (t.harvestXp !== null) parts.push(t.harvestXp + " XP");
+    return parts.length ? parts.join(", ") : "-";
+  }
+
+  // ---- All trees view ----
+  var seasonFilter = document.getElementById("season-filter");
+  var yieldsFilter = document.getElementById("yields-filter");
+  var levelFilter = document.getElementById("level-filter");
+  var searchInput = document.getElementById("search-input");
+  var resetBtn = document.getElementById("reset-btn");
+  var tbody = document.getElementById("tree-tbody");
+  var emptyMsg = document.getElementById("tree-empty");
+  var headers = document.querySelectorAll("#tree-table th[data-key]");
+
+  var allSeasonNames = allSeasons();
+  var allYieldNames = allYields();
+
+  fillSelect(seasonFilter, allSeasonNames);
+  fillSelect(yieldsFilter, allYieldNames);
+
+  function matchesSeason(t, val) {
+    if (!val) return true;
+    return t.seasons.indexOf(val) !== -1;
+  }
+
+  function matchesYields(t, val) {
+    if (!val) return true;
+    return t.yields.indexOf(val) !== -1;
+  }
+
+  function matchesMaxLevel(t, val) {
+    if (!val) return true;
+    if (t.farmLevel === null) return true;
+    return t.farmLevel <= val;
+  }
+
+  var sortKey = "name";
+  var sortDir = 1;
+
+  function currentRows() {
+    var q = searchInput.value.trim().toLowerCase();
+    var season = seasonFilter.value;
+    var yieldsCat = yieldsFilter.value;
+    var maxLevel = levelFilter.value ? parseInt(levelFilter.value, 10) : null;
+
+    var rows = TREES.filter(function (t) {
+      return matchesSeason(t, season) &&
+        matchesYields(t, yieldsCat) &&
+        matchesMaxLevel(t, maxLevel) &&
+        (q.length === 0 || t.name.toLowerCase().indexOf(q) !== -1);
+    });
+
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      var cmp;
+      if (typeof av === "number" || typeof bv === "number") {
+        var an = av === null || av === undefined ? -Infinity : av;
+        var bn = bv === null || bv === undefined ? -Infinity : bv;
+        cmp = an - bn;
+      } else {
+        cmp = String(av || "").localeCompare(String(bv || ""));
+      }
+      if (cmp === 0) return a.name.localeCompare(b.name);
+      return sortDir * cmp;
+    });
+    return rows;
+  }
+
+  function render() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+      return;
+    }
+    emptyMsg.style.display = "none";
+
+    rows.forEach(function (t) {
+      var tr = document.createElement("tr");
+      appendCell(tr, t.name);
+      appendCell(tr, t.seasons.length ? pillList(t.seasons) : "-");
+      appendCell(tr, t.farmLevel === null ? "-" : String(t.farmLevel));
+      appendCell(tr, costText(t));
+      appendCell(tr, harvestText(t));
+      appendCell(tr, t.yields.length ? pillList(t.yields) : "-");
+      appendCell(tr, t.requires === null ? "-" : t.requires);
+      tbody.appendChild(tr);
+    });
+  }
+
+  seasonFilter.addEventListener("change", render);
+  yieldsFilter.addEventListener("change", render);
+  levelFilter.addEventListener("input", render);
+  searchInput.addEventListener("input", render);
+  resetBtn.addEventListener("click", function () {
+    seasonFilter.value = "";
+    yieldsFilter.value = "";
+    levelFilter.value = "";
+    searchInput.value = "";
+    render();
+  });
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = 1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        var arrow = h.querySelector(".arrow");
+        if (arrow) arrow.textContent = "";
+      });
+      th.classList.add("active");
+      var arrow = th.querySelector(".arrow");
+      if (arrow) arrow.textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  render();
+
+  // ---- Planner view ----
+  var plannerSeason = document.getElementById("planner-season");
+  var plannerLevel = document.getElementById("planner-level");
+  var plannerSort = document.getElementById("planner-sort");
+  var plannerTbody = document.getElementById("planner-tbody");
+  var plannerEmpty = document.getElementById("planner-empty");
+  fillSelect(plannerSeason, allSeasonNames);
+
+  function renderPlanner() {
+    var season = plannerSeason.value;
+    var level = plannerLevel.value ? parseInt(plannerLevel.value, 10) : 1;
+    var sortMode = plannerSort.value;
+
+    var rows = TREES.filter(function (t) {
+      var seasonOk = season ? t.seasons.indexOf(season) !== -1 : true;
+      var levelOk = t.farmLevel === null ? true : t.farmLevel <= level;
+      return seasonOk && levelOk;
+    });
+
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av, bv;
+      if (sortMode === "harvest") {
+        av = a.harvestCoins === null ? -Infinity : a.harvestCoins;
+        bv = b.harvestCoins === null ? -Infinity : b.harvestCoins;
+      } else {
+        av = a.harvestCoinsPerCostCoin_derived === null || a.harvestCoinsPerCostCoin_derived === undefined ? -Infinity : a.harvestCoinsPerCostCoin_derived;
+        bv = b.harvestCoinsPerCostCoin_derived === null || b.harvestCoinsPerCostCoin_derived === undefined ? -Infinity : b.harvestCoinsPerCostCoin_derived;
+      }
+      if (av === bv) return a.name.localeCompare(b.name);
+      return bv - av;
+    });
+
+    plannerTbody.innerHTML = "";
+    if (rows.length === 0) {
+      plannerEmpty.style.display = "block";
+      return;
+    }
+    plannerEmpty.style.display = "none";
+    rows.forEach(function (t) {
+      var tr = document.createElement("tr");
+      appendCell(tr, t.name);
+      appendCell(tr, t.farmLevel === null ? "-" : String(t.farmLevel));
+      appendCell(tr, costText(t));
+      appendCell(tr, harvestText(t));
+      appendCell(tr, t.harvestCoinsPerCostCoin_derived === null || t.harvestCoinsPerCostCoin_derived === undefined ? "-" : t.harvestCoinsPerCostCoin_derived);
+      appendCell(tr, t.yields.length ? t.yields.join(", ") : "-");
+      plannerTbody.appendChild(tr);
+    });
+  }
+
+  plannerSeason.addEventListener("change", renderPlanner);
+  plannerLevel.addEventListener("input", renderPlanner);
+  plannerSort.addEventListener("change", renderPlanner);
+  if (allSeasonNames.length > 0) {
+    plannerSeason.value = allSeasonNames[0];
+  }
+  renderPlanner();
+
+  // ---- Tabs ----
+  var tabAll = document.getElementById("tab-all");
+  var tabPlanner = document.getElementById("tab-planner");
+  var viewAll = document.getElementById("view-all");
+  var viewPlanner = document.getElementById("view-planner");
+
+  function activate(tab, view) {
+    [tabAll, tabPlanner].forEach(function (t) { t.classList.remove("active"); });
+    [viewAll, viewPlanner].forEach(function (v) { v.classList.remove("active"); });
+    tab.classList.add("active");
+    view.classList.add("active");
+  }
+
+  tabAll.addEventListener("click", function () { activate(tabAll, viewAll); });
+  tabPlanner.addEventListener("click", function () { activate(tabPlanner, viewPlanner); });
+})();
+</script>
+</body>
+</html>
